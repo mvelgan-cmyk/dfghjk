@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Довідник ШІ-інструментів — GoITeens</title>
+<style>
+  :root{
+    --navy:#1F2A44; --terracotta:#C0623B; --terracotta-soft:#E8B896;
+    --sand:#F3EEE6; --cream:#FAF7F1; --ink:#242424; --gray:#5B5F6B; --line:#E4DED2;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--cream);color:var(--ink);padding:32px 18px 60px;}
+  .wrap{max-width:900px;margin:0 auto;}
+  .kicker{color:var(--terracotta);font-weight:700;letter-spacing:.08em;font-size:12px;text-transform:uppercase;margin-bottom:10px;}
+  h1{font-family:Georgia,"Times New Roman",serif;color:var(--navy);font-size:32px;line-height:1.15;margin:0 0 10px;}
+  .sub{color:var(--gray);font-size:16px;line-height:1.5;margin:0 0 24px;max-width:64ch;}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+  .filter{padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;font-weight:600;color:var(--gray);cursor:pointer;transition:.15s;}
+  .filter.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .filter:hover:not(.active){border-color:var(--terracotta);color:var(--navy);}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:640px){.grid{grid-template-columns:1fr;}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;transition:.15s;}
+  .card.hidden{display:none;}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
+  .card h3{margin:0;font-size:17px;color:var(--navy);font-family:Georgia,serif;}
+  .tag{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--sand);color:var(--terracotta);padding:4px 9px;border-radius:6px;white-space:nowrap;}
+  .card p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--ink);}
+  .card .best{font-size:12.5px;color:var(--gray);margin-bottom:12px;}
+  .card .best b{color:var(--navy);}
+  .card a.openlink{display:inline-block;font-size:13px;font-weight:700;color:var(--terracotta);text-decoration:none;}
+  .card a.openlink:hover{text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Додатковий інструмент · Довідник</div>
+  <h1>Довідник ШІ-інструментів</h1>
+  <p class="sub">Швидкий орієнтир: який інструмент для чого, коли не пам'ятаєте, з чого почати. Фільтруйте за типом задачі.</p>
+
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const CATS = {
+  all: "Усі",
+  text: "Текст і ідеї",
+  image: "Зображення",
+  meet: "Зустрічі й аудіо",
+  translate: "Переклад",
+  assistant: "Персональний помічник"
+};
+
+const TOOLS = [
+  {
+    name: "Gemini",
+    cat: "text",
+    desc: "Універсальний помічник від Google: тексти, аналіз відео за посиланням, зображення (Imagen), голосове введення.",
+    best: "Найкраще для: швидкого старту без реєстрації в новому сервісі — все в одному місці.",
+    url: "https://gemini.google.com"
+  },
+  {
+    name: "Claude",
+    cat: "text",
+    desc: "Сильний у роботі з довгими документами: конспектами, програмами курсів, аналізом об'ємних текстів і PDF.",
+    best: "Найкраще для: аналізу довгих матеріалів, методичок, статей.",
+    url: "https://claude.ai"
+  },
+  {
+    name: "ChatGPT",
+    cat: "text",
+    desc: "Універсальний чат-бот з можливістю генерувати зображення (DALL-E) прямо в діалозі.",
+    best: "Найкраще для: тих, хто вже звик до інтерфейсу й хоче текст + зображення в одному чаті.",
+    url: "https://chatgpt.com"
+  },
+  {
+    name: "NotebookLM",
+    cat: "text",
+    desc: "Завантажуєте власні документи (програму курсу, конспекти) — і працюєте з ШІ лише в межах цих джерел, без \"вигаданих\" фактів.",
+    best: "Найкраще для: підготовки за власними матеріалами курсу без ризику галюцинацій.",
+    url: "https://notebooklm.google.com"
+  },
+  {
+    name: "Ideogram",
+    cat: "image",
+    desc: "Генерація зображень з готовими стильовими тегами й опцією точного тексту на картинці (обкладинки, банери).",
+    best: "Найкраще для: викладачів малювання, дизайну, коли потрібен текст на зображенні.",
+    url: "https://ideogram.ai"
+  },
+  {
+    name: "Canva (ШІ-генерація)",
+    cat: "image",
+    desc: "Не лише картинка, а готовий макет: листівка, презентація, сертифікат із ШІ-елементами.",
+    best: "Найкраще для: коли потрібен фінальний готовий макет, а не окреме зображення.",
+    url: "https://canva.com"
+  },
+  {
+    name: "Let's Enhance",
+    cat: "image",
+    desc: "Покращення якості наявних зображень — апскейл, різкість, відновлення старих фото.",
+    best: "Найкраще для: покращення сканів дитячих малюнків чи старих фото для проєктів.",
+    url: "https://letsenhance.io"
+  },
+  {
+    name: "Otter / Fireflies.ai",
+    cat: "meet",
+    desc: "Автоматична транскрибація й короткий підсумок онлайн-зустрічей і записів занять.",
+    best: "Найкраще для: нотаток після батьківських зборів чи методичних нарад.",
+    url: "https://otter.ai"
+  },
+  {
+    name: "YouTube Summary (розширення)",
+    cat: "meet",
+    desc: "Розширення для браузера, яке робить транскрипт і короткий підсумок YouTube-відео.",
+    best: "Найкраще для: швидкого огляду навчальних відео перед тим, як рекомендувати їх дітям.",
+    url: "https://chromewebstore.google.com/"
+  },
+  {
+    name: "DeepL",
+    cat: "translate",
+    desc: "Переклад з урахуванням контексту та стійких виразів — точніший за дослівний переклад для складних текстів.",
+    best: "Найкраще для: перекладу запитів англійською, коли потрібна точніша відповідь від ШІ-моделі.",
+    url: "https://www.deepl.com/translator"
+  },
+  {
+    name: "Google Перекладач",
+    cat: "translate",
+    desc: "Швидкий переклад для простих щоденних текстів і коротких повідомлень.",
+    best: "Найкраще для: швидких, не надто складних перекладів на льоту.",
+    url: "https://translate.google.com"
+  },
+  {
+    name: "Gemini Gems",
+    cat: "assistant",
+    desc: "Персональний ШІ-помічник, що пам'ятає контекст вашого курсу між розмовами (див. Модуль 4 курсу).",
+    best: "Найкраще для: регулярних задач одного типу — не повторювати контекст щоразу.",
+    url: "https://gemini.google.com"
+  },
+  {
+    name: "Perplexity AI",
+    cat: "text",
+    desc: "Пошуковий ШІ з посиланнями на джерела — зручний для швидкого дослідження теми без реклами й шуму.",
+    best: "Найкраще для: пошуку свіжої інформації чи ідей з посиланнями на першоджерела.",
+    url: "https://www.perplexity.ai"
+  }
+];
+
+const filtersEl = document.getElementById("filters");
+const gridEl = document.getElementById("grid");
+let active = "all";
+
+Object.entries(CATS).forEach(([key, label]) => {
+  const btn = document.createElement("div");
+  btn.className = "filter" + (key === "all" ? " active" : "");
+  btn.textContent = label;
+  btn.dataset.key = key;
+  btn.onclick = () => {
+    active = key;
+    [...filtersEl.children].forEach(c => c.classList.toggle("active", c.dataset.key === key));
+    render();
+  };
+  filtersEl.appendChild(btn);
+});
+
+function render() {
+  gridEl.innerHTML = "";
+  TOOLS.filter(t => active === "all" || t.cat === active).forEach(t => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-top">
+        <h3>${t.name}</h3>
+        <span class="tag">${CATS[t.cat]}</span>
+      </div>
+      <p>${t.desc}</p>
+      <div class="best">${t.best}</div>
+      <a class="openlink" href="${t.url}" target="_blank" rel="noopener">Відкрити →</a>
+    `;
+    gridEl.appendChild(card);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
